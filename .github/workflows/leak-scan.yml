@@ -1,0 +1,18 @@
+name: leak-scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  leak-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # No secrets should ever land in the repo. This gate fails the build if one does.
+      - name: Scan for secrets
+        run: python dr/leak_scan.py .
