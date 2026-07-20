@@ -50,6 +50,8 @@ Off-the-shelf monitoring is built for teams staring at dashboards. I'm one perso
 
 This runs in production at **[ops.benmilch.com](https://ops.benmilch.com)** — the Cockpit for a real, single-operator estate.
 
+![The Cockpit — live status page at ops.benmilch.com](docs/cockpit.png)
+
 ---
 
 ## Quickstart
