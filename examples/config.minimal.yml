@@ -1,0 +1,26 @@
+# The smallest useful config: one disk, one service, one email.
+alert:
+  email_to: you@example.com
+  cooldown_hours: 6
+checks:
+  disk:
+    - path: /
+      warn_pct: 82
+      red_pct: 90
+  systemd_services:
+    - caddy
+remediation:
+  enabled: true
+  disk_prune: true
+  service_restart:
+    allowlist:
+      - caddy
+paths:
+  state_dir: ./state
+cockpit:
+  title: "My Estate"
+  domains:
+    - name: Storage
+      match: "disk "
+    - name: App
+      match: "svc "

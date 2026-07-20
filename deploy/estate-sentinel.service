@@ -1,0 +1,10 @@
+# /etc/systemd/system/estate-sentinel.service
+[Unit]
+Description=Estate Sentinel — one check pass over the estate
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=youruser
+WorkingDirectory=/opt/estate-sentinel
+ExecStart=/usr/bin/python3 -m sentinel.sentinel --config /opt/estate-sentinel/config.yml

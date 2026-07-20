@@ -1,0 +1,6 @@
+# Estate Sentinel — every 10 minutes
+*/10 * * * * cd /opt/estate-sentinel && /usr/bin/python3 -m sentinel.sentinel --config config.yml >> /var/log/estate-sentinel.log 2>&1
+
+# DR — daily code+config backup (aborts on leak) and encrypted secrets backup
+15 2 * * * cd /opt/estate-sentinel && /usr/bin/python3 dr/git_backup.py --src /opt/myapp --stage /home/youruser/estate-backup --ssh-key /home/youruser/.ssh/deploy >> /var/log/estate-dr.log 2>&1
+30 2 * * * cd /opt/estate-sentinel && /usr/bin/python3 dr/secrets_backup.py --config config.yml --profile node >> /var/log/estate-dr.log 2>&1

@@ -1,0 +1,13 @@
+# /etc/systemd/system/estate-cockpit.service
+[Unit]
+Description=Estate Sentinel Cockpit (status page)
+After=network-online.target
+
+[Service]
+User=youruser
+WorkingDirectory=/opt/estate-sentinel
+ExecStart=/usr/bin/python3 cockpit/server.py --config /opt/estate-sentinel/config.yml --port 8093
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

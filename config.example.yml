@@ -1,0 +1,105 @@
+# estate-sentinel configuration.
+# Copy to config.yml and edit. Secrets go in .env, NOT here.
+# Nothing in this file is sensitive — it's the shape of your estate, with placeholders.
+
+alert:
+  email_to: you@example.com      # where RED alerts are sent
+  cooldown_hours: 6              # at most one alert per issue per N hours
+  send_recovery: true           # also email when a RED check goes green again
+
+# What to watch on THIS host.
+checks:
+  disk:
+    - path: /
+      warn_pct: 82              # remediation starts pruning logs here (before RED)
+      red_pct: 90               # alert at/above this
+    - path: /var/lib/data
+      warn_pct: 82
+      red_pct: 90
+
+  systemd_services:             # `systemctl is-active` each; RED if not "active"
+    - myapp-web
+    - myapp-worker
+    - caddy
+
+  log_freshness:                # did the job actually RUN, or exit quietly?
+    - name: nightly-report
+      path: /var/log/myapp/nightly.log
+      max_age_min: 1500
+      severity: WARN            # RED or WARN
+    - name: ingest
+      path: /var/log/myapp/ingest.log
+      max_age_min: 40
+      severity: WARN
+
+  http:                         # optional: GET a URL, expect a status code
+    - name: api-health
+      url: http://127.0.0.1:8080/health
+      expect_status: 200
+
+# Optional: watch a SECOND host over ssh (e.g. a blockchain node, a build box).
+# Leave empty ([]) if you only have one host.
+remote_hosts: []
+#  - name: node
+#    ssh: root@10.0.0.5
+#    ssh_key: ~/.ssh/sentinel_node
+#    disk:
+#      - path: /var/lib/geth
+#        warn_pct: 82
+#        red_pct: 90
+#    commands:                  # run over ssh; RED if the matcher fails
+#      - name: geth-peers
+#        cmd: "geth attach --exec net.peerCount /var/lib/geth/geth.ipc"
+#        expect_regex: '^(?!0x0$)'   # non-zero peer count
+#    http:
+#      - name: listener
+#        url: http://127.0.0.1:9000/health
+#        expect_status: 200
+
+# Bounded auto-remediation — safe by construction. See remediate.py for the guardrails.
+remediation:
+  enabled: true
+  cooldown_sec: 3600            # at most one action per target per hour
+  disk_prune: true             # truncate LOG files + journald vacuum at warn_pct (never data)
+  service_restart:
+    allowlist:                 # ONE restart, allowlist ONLY.
+      - myapp-web              # NEVER put a database or blockchain node here.
+      - myapp-worker
+  self_heal: []                # optionally re-run a stale job before its tile goes red
+#    - log: /var/log/myapp/scanner.log
+#      max_age_sec: 5100
+#      cmd: "/usr/bin/python3 /opt/myapp/scanner.py"
+#      timeout_sec: 260
+
+paths:
+  state_dir: ./state           # runtime artifacts (gitignored): status, history, summary
+
+# Optional: profiles for dr/secrets_backup.py (encrypted, off-box copy of only-copy files).
+# Paths are relative to / so a restore is a clean `tar xzf - -C /`.
+secrets_backup: {}
+#  node:
+#    name: node-secrets
+#    ssh: root@10.0.0.5           # omit to back up the LOCAL host
+#    ssh_key: ~/.ssh/sentinel_node
+#    files:
+#      - etc/systemd/system/myapp.service
+#      - opt/myapp/.signing_key
+#    dir: opt/myapp/config
+#    excludes: "--exclude=.venv --exclude=__pycache__ --exclude='*.log'"
+#    outdir: /opt/backups
+#    passfile: /opt/secrets/node_backup.pass   # 0600, OUTSIDE this repo; back it up separately
+#    keep: 14
+
+# The cockpit status page groups checks into named domains, in this order.
+# Purely cosmetic — a check's domain is matched by name prefix.
+cockpit:
+  title: "Estate Status"
+  domains:
+    - name: App
+      match: "svc "
+    - name: Storage
+      match: "disk "
+    - name: Jobs
+      match: "fresh "
+    - name: Node
+      match: "node:"

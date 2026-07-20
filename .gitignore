@@ -1,0 +1,11 @@
+# secrets & local config
+.env
+config.yml
+# runtime state (never commit)
+state/
+*.jsonl
+*.log
+# python
+__pycache__/
+*.pyc
+.venv/
